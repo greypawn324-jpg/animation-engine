@@ -1,0 +1,14 @@
+name: Render sample shot
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install pillow
+      - run: cd sample-shot && python3 shot.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-video
+          path: sample-shot/sample.mp4
