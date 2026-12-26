@@ -8,31 +8,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: render video
+      - name: render story
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri libegl1 ffmpeg
           pip install -r requirements.txt
-          ffmpeg -y -f lavfi -i anullsrc=r=48000:cl=mono -t 6 my-scene1/voice.mp3
-          python - <<'EOF'
-          import json
-          words = []
-          for text, start, step in [("Dew was throwing black ash on white snow.", 0.3, 0.3),
-                                    ("The whole village said, He's gone mad!", 3.0, 0.36)]:
-              for i, w in enumerate(text.split()):
-                  words.append({"w": w, "s": round(start+i*step, 2), "e": round(start+(i+1)*step-0.02, 2)})
-          json.dump(words, open("my-scene1/words.json", "w"))
-          EOF
+          PYTHONPATH=. python my-scene1/story.py
           sed -i 's#0.75 / np.maximum(peaks#0.5 / np.maximum(peaks#' engine/audio/__init__.py
-          xvfb-run -a python -m engine render my-scene1 --quality draft
-      - name: add voice
-        continue-on-error: true
-        run: |
-          pip install edge-tts
-          edge-tts --voice en-US-AndrewNeural --rate=+10% --text "Dew was throwing black ash on white snow." --write-media v1.mp3
-          edge-tts --voice en-US-AndrewNeural --rate=+10% --text "The whole village said, he's gone mad!" --write-media v2.mp3
-          ffmpeg -y -i my-scene1/out/draft.mp4 -i v1.mp3 -i v2.mp3 -filter_complex "[1:a]adelay=300:all=1[a];[2:a]adelay=3000:all=1[b];[0:a]volume=0.35[m];[m][a][b]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.8[o]" -map 0:v -map "[o]" -c:v copy -c:a aac my-scene1/out/voice.mp4
+          xvfb-run -a python -m engine render my-story --quality draft
       - uses: actions/upload-artifact@v4
         with:
           name: video
-          path: my-scene1/out/*.mp4
+          path: my-story/out/draft.mp4
